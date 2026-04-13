@@ -1,0 +1,9 @@
+# Datos de origen: 175 MB no caben en un clon de portafolio.
+# Se descargan bajo demanda con scripts/fetch_sources.py.
+source/*.csv
+source/*.zip
+data-integration/
+__pycache__/
+*.pyc
+.env
+*.log
