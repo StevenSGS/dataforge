@@ -1,0 +1,85 @@
+[demo]
+name = "air-quality"
+title = "Calidad del aire"
+description = """
+Series temporales diarias por ciudad y contaminante. Dos anos de lecturas con
+ciclo estacional, efecto fin de semana y episodios de contaminacion. Representa
+el caso temporal, donde la dimension de fecha pesa mas que el resto y las
+consultas preguntan por tendencia y no por agregado.
+"""
+origin = "Datos ficticios, generador determinista con semilla fija"
+license = "MIT"
+generator = "generate.py"
+rows_hint = "21.900 lecturas + 6 ciudades + 5 contaminantes"
+requires_source = false
+
+final_tables = [
+  "stg_air_readings",
+  "dim_date",
+  "dim_city",
+  "dim_pollutant",
+  "fact_air_quality",
+]
+
+[files]
+stg_air_readings = "stg_air_readings"
+dim_date = "dim_date"
+dim_city = "dim_city"
+dim_pollutant = "dim_pollutant"
+fact_air_quality = "fact_air_quality"
+
+[[tables]]
+name = "stg_air_readings"
+columns = [
+  { name = "reading_id", type = "text", length = 12, nullable = false },
+  { name = "reading_date", type = "date", nullable = false },
+  { name = "city_key", type = "text", length = 6, nullable = false },
+  { name = "pollutant_key", type = "text", length = 6, nullable = false },
+  { name = "value_ugm3", type = "decimal", precision = 12, scale = 3, nullable = false },
+  { name = "reading_flag", type = "text", length = 12, nullable = false },
+]
+
+[[tables]]
+name = "dim_date"
+columns = [
+  { name = "date_key", type = "date", primary_key = true, nullable = false },
+  { name = "calendar_year", type = "smallint", nullable = false },
+  { name = "calendar_quarter", type = "smallint", nullable = false },
+  { name = "calendar_month", type = "smallint", nullable = false },
+  { name = "calendar_day", type = "smallint", nullable = false },
+  { name = "weekday_number", type = "smallint", nullable = false },
+  { name = "month_name", type = "text", length = 20, nullable = false },
+]
+
+[[tables]]
+name = "dim_city"
+columns = [
+  { name = "city_key", type = "text", length = 6, primary_key = true, nullable = false },
+  { name = "city_code", type = "text", length = 6, nullable = false },
+  { name = "city_name", type = "text", length = 60, nullable = false },
+  { name = "country_code", type = "text", length = 2, nullable = false },
+  { name = "region_name", type = "text", length = 40, nullable = false },
+  { name = "latitude", type = "decimal", precision = 8, scale = 4, nullable = false },
+  { name = "longitude", type = "decimal", precision = 8, scale = 4, nullable = false },
+]
+
+[[tables]]
+name = "dim_pollutant"
+columns = [
+  { name = "pollutant_key", type = "text", length = 6, primary_key = true, nullable = false },
+  { name = "pollutant_code", type = "text", length = 8, nullable = false },
+  { name = "pollutant_name", type = "text", length = 40, nullable = false },
+  { name = "unit_name", type = "text", length = 10, nullable = false },
+  { name = "reference_ugm3", type = "decimal", precision = 8, scale = 1, nullable = false },
+]
+
+[[tables]]
+name = "fact_air_quality"
+columns = [
+  { name = "reading_id", type = "text", length = 12, primary_key = true, nullable = false },
+  { name = "date_key", type = "date", nullable = false, references = ["dim_date", "date_key"] },
+  { name = "city_key", type = "text", length = 6, nullable = false, references = ["dim_city", "city_key"] },
+  { name = "pollutant_key", type = "text", length = 6, nullable = false, references = ["dim_pollutant", "pollutant_key"] },
+  { name = "value_ugm3", type = "decimal", precision = 12, scale = 3, nullable = false },
+  { name = "reading_flag", type = "text", length = 12, nullable = false },
+]

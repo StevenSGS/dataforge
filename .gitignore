@@ -1,9 +1,27 @@
-# Datos de origen: 175 MB no caben en un clon de portafolio.
-# Se descargan bajo demanda con scripts/fetch_sources.py.
-source/*.csv
-source/*.zip
-data-integration/
+# Generado: nunca versionar
 __pycache__/
-*.pyc
-.env
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Salidas del flujo
+/output/
+/dataset/
+/etl/
+/source/*.csv
+!source/.gitkeep
 *.log
+*.part
+
+# Base de datos local
+*.db
+*.db-wal
+*.db-shm
+
+# Datos generados por las demos
+demos/*/data/

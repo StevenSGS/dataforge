@@ -1,0 +1,27 @@
+name: dataforge
+
+# Un fichero por motor. Los tres comparten nombres de servicio para que el CLI
+# pueda levantarlos indistintamente. La contrasena sale del entorno y solo cae
+# en un valor por defecto documentado.
+#
+#   DATAFORGE_DB_PASSWORD=... docker compose -f docker/postgres.yml up -d
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: dataforge_postgres
+    environment:
+      POSTGRES_DB: ${DATAFORGE_DB_NAME:-dataforge}
+      POSTGRES_USER: ${DATAFORGE_DB_USER:-dataforge}
+      POSTGRES_PASSWORD: ${DATAFORGE_DB_PASSWORD:-dataforge_dev}
+    ports:
+      - "${DATAFORGE_DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATAFORGE_DB_USER:-dataforge}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

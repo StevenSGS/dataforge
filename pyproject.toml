@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dataforge"
+version = "2.0.0"
+description = "Plataforma local de analisis de datos: elegir fuente, motor, transformacion y salida"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Steven S.G." }]
+keywords = ["etl", "data-warehouse", "pentaho", "sqlite", "pandas", "analytics"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Database",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pandas = ["pandas>=2.2"]
+postgres = ["psycopg[binary]>=3.1"]
+mysql = ["pymysql>=1.1"]
+mssql = ["pyodbc>=5.1"]
+dashboard = ["streamlit>=1.36"]
+parquet = ["pyarrow>=16"]
+dev = ["pytest>=8", "ruff>=0.5", "pandas>=2.2"]
+all = [
+  "pandas>=2.2",
+  "psycopg[binary]>=3.1",
+  "pymysql>=1.1",
+  "pyodbc>=5.1",
+  "streamlit>=1.36",
+  "pyarrow>=16",
+]
+
+[project.scripts]
+dataforge = "dataforge.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/StevenSGS/Dataforge"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dataforge"]
+# El catalogo viaja con el paquete: sin el, un wheel instalado no lista demos.
+force-include = { "demos" = "dataforge/source/demos" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".git", "output", "demos/*/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]

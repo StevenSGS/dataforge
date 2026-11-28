@@ -1,0 +1,154 @@
+[demo]
+name = "it-infrastructure"
+title = "Infraestructura IT"
+description = """
+Esquema en estrella sobre adopcion de sistemas operativos, vulnerabilidades
+publicas y telemetria de recursos. Historicos de StatCounter, CVE del NIST y la
+encuesta a desarrolladores de Stack Overflow, consolidados en una tabla de
+staging y repartidos en siete dimensiones y dos tablas de hechos.
+"""
+origin = "StatCounter, NIST NVD, Stack Overflow Developer Survey 2025"
+license = "Datos publicos, uso analitico"
+generator = "generate.py"
+rows_hint = "42.698 historico + 30.784 actual con las fuentes completas"
+requires_source = true
+download_hint = "python3 scripts/fetch_sources.py --demo it-infrastructure"
+
+final_tables = [
+  "stg_unified_os_analytics",
+  "dim_time",
+  "dim_product",
+  "dim_client",
+  "dim_region",
+  "dim_vendor",
+  "dim_source",
+  "dim_metric",
+  "fact_analytics_history",
+  "fact_analytics_current",
+]
+
+[files]
+stg_unified_os_analytics = "stg_unified_os_analytics"
+dim_time = "dim_time"
+dim_product = "dim_product"
+dim_client = "dim_client"
+dim_region = "dim_region"
+dim_vendor = "dim_vendor"
+dim_source = "dim_source"
+dim_metric = "dim_metric"
+fact_analytics_history = "fact_analytics_history"
+fact_analytics_current = "fact_analytics_current"
+
+[[tables]]
+name = "stg_unified_os_analytics"
+description = "Capa de staging: una fila por observacion normalizada"
+columns = [
+  { name = "observation_date", type = "date", nullable = false },
+  { name = "product_name", type = "text", length = 100, nullable = false },
+  { name = "product_family", type = "text", length = 100, nullable = false },
+  { name = "client_name", type = "text", length = 150, nullable = false },
+  { name = "client_segment", type = "text", length = 150, nullable = false },
+  { name = "region_name", type = "text", length = 100, nullable = false },
+  { name = "vendor_name", type = "text", length = 100, nullable = false },
+  { name = "source_name", type = "text", length = 100, nullable = false },
+  { name = "metric_name", type = "text", length = 100, nullable = false },
+  { name = "metric_unit", type = "text", length = 30, nullable = false },
+  { name = "metric_value", type = "decimal", nullable = false },
+  { name = "observation_type", type = "text", length = 50, nullable = false },
+  { name = "quality_flag", type = "text", length = 50, nullable = false },
+  { name = "source_file", type = "text", length = 255 },
+  { name = "raw_record_count", type = "bigint", nullable = false },
+]
+
+[[tables]]
+name = "dim_time"
+columns = [
+  { name = "time_key", type = "text", length = 10, primary_key = true, nullable = false },
+  { name = "calendar_year", type = "smallint", nullable = false },
+  { name = "calendar_quarter", type = "smallint", nullable = false },
+  { name = "calendar_month", type = "smallint", nullable = false },
+  { name = "calendar_day", type = "smallint", nullable = false },
+  { name = "month_name", type = "text", length = 20, nullable = false },
+]
+
+[[tables]]
+name = "dim_product"
+unique_sets = [["product_key"]]
+columns = [
+  { name = "product_key", type = "text", length = 210, primary_key = true, nullable = false },
+  { name = "product_name", type = "text", length = 100, nullable = false },
+  { name = "product_family", type = "text", length = 100, nullable = false },
+]
+
+[[tables]]
+name = "dim_client"
+unique_sets = [["client_key"]]
+columns = [
+  { name = "client_key", type = "text", length = 310, primary_key = true, nullable = false },
+  { name = "client_name", type = "text", length = 150, nullable = false },
+  { name = "client_segment", type = "text", length = 150, nullable = false },
+]
+
+[[tables]]
+name = "dim_region"
+columns = [
+  { name = "region_key", type = "text", length = 100, primary_key = true, nullable = false },
+  { name = "region_name", type = "text", length = 100, nullable = false },
+]
+
+[[tables]]
+name = "dim_vendor"
+columns = [
+  { name = "vendor_key", type = "text", length = 100, primary_key = true, nullable = false },
+  { name = "vendor_name", type = "text", length = 100, nullable = false },
+]
+
+[[tables]]
+name = "dim_source"
+columns = [
+  { name = "source_key", type = "text", length = 100, primary_key = true, nullable = false },
+  { name = "source_name", type = "text", length = 100, nullable = false },
+]
+
+[[tables]]
+name = "dim_metric"
+columns = [
+  { name = "metric_key", type = "text", length = 190, primary_key = true, nullable = false },
+  { name = "metric_name", type = "text", length = 100, nullable = false },
+  { name = "metric_unit", type = "text", length = 30, nullable = false },
+  { name = "observation_type", type = "text", length = 50, nullable = false },
+]
+
+[[tables]]
+name = "fact_analytics_history"
+columns = [
+  { name = "fact_key", type = "bigint", primary_key = true, autoincrement = true, nullable = false },
+  { name = "time_key", type = "text", length = 10, nullable = false, references = ["dim_time", "time_key"] },
+  { name = "product_key", type = "text", length = 210, nullable = false, references = ["dim_product", "product_key"] },
+  { name = "client_key", type = "text", length = 310, nullable = false, references = ["dim_client", "client_key"] },
+  { name = "region_key", type = "text", length = 100, nullable = false, references = ["dim_region", "region_key"] },
+  { name = "vendor_key", type = "text", length = 100, nullable = false, references = ["dim_vendor", "vendor_key"] },
+  { name = "source_key", type = "text", length = 100, nullable = false, references = ["dim_source", "source_key"] },
+  { name = "metric_key", type = "text", length = 190, nullable = false, references = ["dim_metric", "metric_key"] },
+  { name = "metric_value", type = "decimal", nullable = false },
+  { name = "quality_flag", type = "text", length = 50, nullable = false },
+  { name = "source_file", type = "text", length = 255 },
+  { name = "raw_record_count", type = "bigint", nullable = false },
+]
+
+[[tables]]
+name = "fact_analytics_current"
+columns = [
+  { name = "fact_key", type = "bigint", primary_key = true, autoincrement = true, nullable = false },
+  { name = "time_key", type = "text", length = 10, nullable = false, references = ["dim_time", "time_key"] },
+  { name = "product_key", type = "text", length = 210, nullable = false, references = ["dim_product", "product_key"] },
+  { name = "client_key", type = "text", length = 310, nullable = false, references = ["dim_client", "client_key"] },
+  { name = "region_key", type = "text", length = 100, nullable = false, references = ["dim_region", "region_key"] },
+  { name = "vendor_key", type = "text", length = 100, nullable = false, references = ["dim_vendor", "vendor_key"] },
+  { name = "source_key", type = "text", length = 100, nullable = false, references = ["dim_source", "source_key"] },
+  { name = "metric_key", type = "text", length = 190, nullable = false, references = ["dim_metric", "metric_key"] },
+  { name = "metric_value", type = "decimal", nullable = false },
+  { name = "quality_flag", type = "text", length = 50, nullable = false },
+  { name = "source_file", type = "text", length = 255 },
+  { name = "raw_record_count", type = "bigint", nullable = false },
+]

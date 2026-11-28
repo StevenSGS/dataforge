@@ -1,119 +1,245 @@
-<div align="center">
-  <h1>Data Warehouse InfraCore 📊</h1>
-  <p><strong>Un ecosistema analítico automatizado "One-Click" para Inteligencia de Negocios y Reportería de Infraestructura IT.</strong></p>
-</div>
+# dataforge
 
-<br />
+[![CI](https://github.com/StevenSGS/dataforge/actions/workflows/ci.yml/badge.svg)](https://github.com/StevenSGS/dataforge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](pyproject.toml)
 
-## 🌟 Visión General
+**Español** · [English](README.en.md)
 
-**DW InfraCore** es una solución robusta de Data Warehouse diseñada para orquestar la extracción, transformación y carga (ETL) de métricas masivas de servidores, sistemas operativos y telemetría de hardware. Está concebida bajo arquitectura **Docker** y **SQL Server**, integrando **Python** para pre-procesamiento de archivos y **Pentaho Data Integration (Spoon)** para la construcción y modelado del cubo analítico en un *Esquema de Estrella* (Star Schema).
+Plataforma local de análisis de datos donde el flujo se elige, no se impone.
 
-Su principal enfoque es la **automatización** y **portabilidad**: Basta con ejecutar un único script bash o PowerShell (`start.ps1` o `start.sh`) para que todo el clúster se despliegue a instancias locales preparadas y limpie, modele y conecte capas crudas hacia conjuntos de datos listos para consumir por Data Analysts en herramientas como Power BI.
+Cada ejecución responde a cuatro preguntas: qué datos, en qué motor, con qué
+transformación y en qué formato de salida. Las respuestas se combinan de forma
+libre, y el mismo comando sirve para una demo incluida o para un CSV propio.
 
----
+| Decisión | Opciones |
+|---|---|
+| Datos | tres demos incluidas, o un CSV, JSON o Parquet propio |
+| Motor | SQLite, PostgreSQL, MySQL/MariaDB, SQL Server |
+| Transformación | ninguna, pandas, Pentaho Data Integration |
+| Salida | CSV, informe HTML, notebook, dashboard |
 
-## 🏗️ Arquitectura del Sistema
+Nada sale de la máquina: no hay despliegue, ni nube, ni servicio externo.
 
-El pipeline de ingesta sigue un flujo clásico de *Modern Data Stack* (MDS) implementado tradicionalmente:
-
-1. **Pre-procesamiento (Python)**: Scripts orquestados consolidan reportes crudos provenientes de diversos sensores (`.csv`) en un `dataset` inicial estructurado, asegurando variables de tiempo consistentes y limpias.
-2. **Capa Transaccional (SQL Server en Docker)**: Un clúster transaccional levanta una base de datos segura y limpia expuesta en el puerto local `35433`.
-3. **Capa Staging (STG)**: Etapa de persistencia inicial. Aquí yacen los registros desnormalizados para aislamiento.
-4. **Capa Dimensional (Esquema de Estrella)**: Uso de **Pentaho (Kettle)** para modelar transformaciones paralelas y enriquecer los datos hacia 7 **Dimensiones Estáticas** (Tiempo, Producto, Cliente, Región, Vendor, Source, Metric).
-5. **Capa de Hechos (FACTS) & Cubo OLAP**: Dos capas diferenciadas de hechos que responden a lógicas transaccionales distintas:
-   - **Histórico (`FACT_ANALYTICS_HISTORY`)**: Contiene toda la telemetría acumulada para tendencias (2024 y anteriores).
-   - **Actual / Snapshot (`FACT_ANALYTICS_CURRENT`)**: Exclusiva y optimizada con particiones de ventanas para almacenar únicamente la **última instantánea** reportada de cada infraestructura, proveyendo al Cubo OLAP de capacidades operacionales en "Tiempo Real".
-
----
-
-## 🔑 Características Destacadas
-
-- **One-Click Deploy**: Interfaz de línea de comandos rica y amigable a través de consola (`Bash` / `PowerShell`). Con un script se verifica la disponibilidad del hipervisor de Dockers, se provisionan las bases y se ejecuta el Pentaho Headless (en background).
-- **Procesos ETL Desacoplados**: Lógica implementada fielmente en PDI a base de transformaciones secuenciales (`.ktr`) controladas por un Job Maestro (`Job.kjb`) altamente modular y paralelizable.
-- **Seguridad**: Creación y asignación de usuarios limitados vía SQL Scripts garantizando la separación de roles entre DB Owners y cuentas de servicio ETL (Usuario `dw_infracore_usr`).
-- **Idempotencia**: El proceso es completamente repetible. Los mecanismos ETL trunco-incrementales y contadores `IDENTITY` aplanan las tablas antes de cualquier nueva carga asegurando un refresco perfecto para Power BI en cada ejecución.
-
----
-
-## 🚀 Despliegue Rápido (Quickstart)
-
-El proyecto está creado para que *Cualquier persona, en cualquier sistema operativo* pueda probar la robustez del ETL sin configurar contraseñas ni lidiar con librerías externas complejas.
-
-### Pre-requisitos:
-*   [Git LFS](https://git.lfs.com -> git lfs install) (Para obtener los datasets originales que son muy pesados).
-*   [Docker Desktop](https://www.docker.com/products/docker-desktop/) (o engine compatible).
-*   [Python 3.10+](https://www.python.org/downloads/) (Para la regeneración del dataset falso/crudo).
-*   [Pentaho Data Integration (PDI)](https://sourceforge.net/projects/pentaho/) - Debe estar extraído en la raíz del proyecto dentro de una carpeta llamada `/data-integration`.
-
-### Ejecución en Windows:
-Abre PowerShell en la raíz del proyecto y ejecuta:
-```powershell
-.\start.ps1
+```console
+$ ./start.sh --demo ecommerce --database sqlite --outputs csv,html
+flujo: demo=ecommerce motor=sqlite transform=none salidas=csv,html
+generando datos de ecommerce en output/data/ecommerce
+datos generados: 54400 filas
+creando esquema ecommerce: 8 tablas en sqlite
+cargando stg_orders desde stg_orders.csv (50000 filas)
+cargando fact_sales desde fact_sales.csv (50000 filas)
+cargadas 104767 filas en 8 tablas
+salida: output/csv/Ventas por categoria y trimestre.csv
+salida: output/dataforge_ecommerce.html
+ecommerce: 104767 filas en sqlite
 ```
 
-### Ejecución en MacOS / Linux:
-Abre la terminal en la raíz del proyecto y ejecuta:
-```bash
+## Arranque
+
+Solo requiere Python 3.11 o superior. Los contenedores son opcionales: SQLite no
+necesita ninguno, y la herramienta detecta si ya existe un motor en marcha antes
+de pedir una descarga.
+
+Sin terminal, con doble clic:
+
+| Fichero | Sistema |
+|---|---|
+| `start.sh` | Linux y BSD |
+| `start.command` | macOS |
+| `start.bat` | Windows |
+
+Los tres abren un menú cuando hay terminal y arrancan con los valores por defecto
+cuando no lo hay, que es lo que ocurre al hacer doble clic desde el gestor de
+archivos. Ninguno se queda esperando una respuesta que nadie va a escribir.
+
+Desde una terminal:
+
+```sh
+git clone https://github.com/StevenSGS/dataforge.git
+cd dataforge
 ./start.sh
 ```
 
-> La herramienta instalará dependencias si son necesarias, compilará tu versión del dataset, provisionará un contenedor SQL Server y ejecutará el ETL de Pentaho en modo *Headless* inyectando todas las llaves en las tablas de Hechos.
+| Comando | Efecto |
+|---|---|
+| `./start.sh` | Menú interactivo si hay terminal; flujo por defecto si no |
+| `./start.sh --demo air-quality --database sqlite` | Un flujo concreto, sin preguntas |
+| `./start.sh --check` | Motor de contenedores, imágenes y demos disponibles |
+| `./start.sh --outputs csv,html,notebook` | Varias salidas en una sola pasada |
+| `./start.sh --table-prefix stg_` | Prefijo para todas las tablas creadas |
+| `./start.sh ingest datos/ventas.csv` | Cargar un fichero propio: deduce tipos y crea la tabla |
 
----
+El CLI expone los mismos flags que la configuración y las variables de entorno,
+con esta precedencia: valores por defecto, `dataforge.toml`, variables
+`DATAFORGE_*`, flags.
 
-## 📊 Integración con Tableros (PowerBI, Tableau)
+| Variable | Efecto |
+|---|---|
+| `DATAFORGE_DEMO` | Demo a ejecutar |
+| `DATAFORGE_DATABASE` | Motor de destino |
+| `DATAFORGE_TRANSFORM` | Herramienta de transformación |
+| `DATAFORGE_OUTPUTS` | Lista de salidas separadas por comas |
+| `DATAFORGE_DB_HOST`, `DATAFORGE_DB_PORT` | Servidor y puerto |
+| `DATAFORGE_DB_NAME`, `DATAFORGE_DB_USER` | Base y usuario |
+| `DATAFORGE_DB_PASSWORD` | Contraseña, nunca en el repositorio |
 
-Al finalizar el script, tus datos estarán listos en un cubo dimensional.
-Conecta cualquier plataforma BI apuntando a las siguientes credenciales:
+Datos propios, sin demo de por medio:
 
-- **Hostname / IP**: `localhost`
-- **Puerto**: `35433`
-- **Database**: `DW_InfraCore`
-- **User**: `dw_infracore_usr`
-- **Contraseña**: Mostrar la proporcionada por los scripts.
+```console
+$ ./start.sh ingest ventas.csv --database sqlite --db-path ventas.db
+cargando ventas.csv en ventas (3 filas)
+ventas  3 filas  5 columnas
+  id                               bigint   NULL
+  ciudad                           text     NULL
+  importe                          text     NULL
+  fecha                            date     NULL
+  activo                           bool     NULL
+```
 
-Basta con importar las tablas de los esquemas `dim` y `fact` permitiendo que el motor relacional detecte de forma autómatica la topología de estrella gracias a los `FOREIGN KEYS` programados.
+Acepta CSV, TSV, JSON y Parquet, un fichero o un directorio entero. El
+delimitador, la codificación y el tipo de cada columna se deducen del contenido,
+y una columna que no es numérica de forma unánime se queda como texto: una
+conversión forzada pierde datos en silencio.
 
----
+El perfil completo de ejemplo está en `dataforge.example.toml`. Una copia en
+`~/.config/dataforge/config.toml` se aplica a cualquier directorio de trabajo.
 
-## 📖 Arquitectura de Metadatos y Diccionario de Datos
+## Demos
 
-**DW InfraCore** utiliza un modelo que separa metodológicamente las fases de extracción y persistencia, garantizando la trazabilidad cruzada (Data Lineage).
+| Demo | Qué muestra |
+|---|---|
+| `ecommerce` | Esquema estrella de 50.000 pedidos ficticios, con cuatro dimensiones de negocio |
+| `air-quality` | Series temporales diarias por ciudad y contaminante, con ciclo estacional |
+| `it-infrastructure` | Adopción de sistemas operativos, vulnerabilidades y telemetría de recursos, con panel de Power BI |
 
-### 1. Source-to-Target Mapping (Mapeo de Origen a Destino)
+Las dos primeras generan sus datos con una semilla fija, sin descargar nada. La
+tercera usa fuentes públicas y sus CSV se obtienen aparte:
 
-#### Fase 1: Raw -> Staging (STG)
-* **Fuente**: Archivos planos consolidados `dataset/unified_os_analytics_history.csv`.
-* **Destino**: `stg.UNIFIED_OS_ANALYTICS`
-* **Transformación Aplicada**: Inyección bulk cruda para aislamiento y estandarización de tipos de datos.
+```sh
+python3 scripts/fetch_sources.py --demo it-infrastructure
+```
 
-#### Fase 2: Staging -> Dimensiones (DIM)
-| Staging Column(s) | Target Dimension Table | Regla de Transformación |
-| :--- | :--- | :--- |
-| `ObservationDate` | `dim.DIM_TIME` | Mapeo Distinto + Extrapolación de Fecha (Año, Trimestre, Mes, Día). |
-| `ProductName`, `ProductFamily` | `dim.DIM_PRODUCT` | Extracción de atributos únicos (`INSERT / UPDATE`). |
-| `ClientName`, `ClientSegment` | `dim.DIM_CLIENT` | Extracción de atributos únicos (`INSERT / UPDATE`). |
-| `RegionName` | `dim.DIM_REGION` | Valor único (`INSERT / UPDATE`). |
-| `VendorName` | `dim.DIM_VENDOR` | Valor único (`INSERT / UPDATE`). |
-| `SourceName` | `dim.DIM_SOURCE` | Valor único (`INSERT / UPDATE`). |
-| `MetricName`, `MetricUnit`, `ObservationType`| `dim.DIM_METRIC` | Extracción compuesta única. |
+## Arquitectura
 
-#### Fase 3: Staging -> Hechos (FACT)
-Las tablas de hechos se alimentan del STG evaluándolo con consultas `INNER JOIN` masivas contra todas las dimensiones para resolver y asignar memorísticamente las llaves primarias artificiales (*Surrogate Keys*).
+```
+dataforge/
+├── cli.py                  menú interactivo y flags
+├── config.py               perfiles TOML, entorno y flags
+├── engine/
+│   ├── docker.py           detección de motor y de imágenes
+│   ├── database.py         adaptadores por motor
+│   ├── schema.py           modelo común y DDL por dialecto
+│   └── queries.py          lo poco que cambia entre dialectos
+├── pipeline/
+│   ├── runner.py           generación, esquema, carga y conteo
+│   └── it_infrastructure.py  el DW original, ahora como una demo más
+├── source/
+│   ├── detect.py           encoding, delimitador y tipos
+│   ├── load.py             CSV a filas tipadas
+│   └── demos.py            catálogo leído de los manifiestos
+├── transform/
+│   ├── pentaho.py          genera y ejecuta .ktr/.kjb en contenedor
+│   └── pandas_.py          perfilado y ganchos en memoria
+└── output/
+    ├── csv.py
+    ├── html.py             informe autocontenido, sin CDN
+    ├── notebook.py         .ipynb ejecutable
+    └── dashboard.py        Streamlit, opcional
+```
 
-### 2. Diccionario de Datos del Esquema de Estrella
+| Decisión | Motivo |
+|---|---|
+| Modelo de tablas neutral | El mismo manifiesto produce DDL para cuatro motores; añadir una demo no toca el código |
+| SQLite como referencia | Los tests corren sin contenedor, así que la CI no depende de Docker |
+| Dependencias en extras | El núcleo solo usa la biblioteca estándar; pandas, drivers y Streamlit se instalan si se piden |
+| Credenciales por variable | El XML de Pentaho lleva `${DATAFORGE_DB_PASSWORD}`, nunca el valor |
+| Sin CDN en el informe | El fichero abre desde una carpeta sin red y se ve igual |
+| Generadores deterministas | Semilla fija: el mismo commit produce los mismos bytes |
 
-**Dimensiones Estructurales:**
-* **`dim.DIM_TIME` (Conformada)**: Almacena el detalle cronológico para resolución temporal en visualización (Business Intelligence). Atributos: `CalendarYear`, `CalendarQuarter`, `MonthName`.
-* **`dim.DIM_PRODUCT`**: Familia de hardware o Sistema Operativo (`ProductName`, `ProductFamily`).
-* **`dim.DIM_CLIENT`**: Entidad macro consumidora y nicho objetivo (`ClientName`, `ClientSegment`).
-* **`dim.DIM_METRIC`**: Compendio del catálogo técnico del sensor. `MetricName` (ej. CPU Load), `MetricUnit` (ej. Porcentaje) y `ObservationType`.
-* **`dim.DIM_REGION` / `dim.DIM_VENDOR` / `dim.DIM_SOURCE`**: Tablas maestras transversales (Descriptores geográficos, proveedores o fuentes de ingesta).
+### Añadir una demo
 
-**Tablas de Hechos (Fact Tables):**
-Integran llaves Foráneas centralizadas que conectan las dimensiones, además de almacenar **Métricas Medibles (Measures)** observacionales (`MetricValue`, `RawRecordCount`, `QualityFlag`). 
-*   **`fact.FACT_ANALYTICS_HISTORY`**: Repositorio temporal denso reteniendo todo el historial completo para modelado de tendencias.
-*   **`fact.FACT_ANALYTICS_CURRENT`**: Partición instantánea de alto rendimiento que sirve exclusivamente como fotografía analítica en "Tiempo Real" (Latest Record Storage) mitigando cardinalidad excesiva en dashboards vitales.
+Una demo es un directorio con un manifiesto. No hay registro que actualizar.
 
----
+```
+demos/mi-demo/
+├── manifest.toml     metadatos, tablas y ficheros de cada tabla
+├── generate.py       opcional, con la firma generate(outdir, source_dir, seed)
+├── queries/          una consulta por fichero .sql, con cabecera de nombre y descripción
+└── README.md         opcional
+```
+
+El manifiesto declara las tablas una sola vez; el DDL para los cuatro motores se
+deriva de ahí. La demo aparece en el menú y en `--list-demos` en cuanto el
+manifiesto existe.
+
+## Motor y transformación
+
+El motor de contenedores se detecta, no se asume: se comprueba que responde y no
+solo que el binario existe, de modo que un Docker instalado pero parado no gana a
+un Podman que funciona.
+
+| Motor | Imagen | Contenedor |
+|---|---|---|
+| SQLite | ninguna | no |
+| PostgreSQL | `postgres:17-alpine` | `dataforge_postgres` |
+| MySQL/MariaDB | `mariadb:11` | `dataforge_mysql` |
+| SQL Server | `mssql/server:2022-latest` | `dataforge_mssql` |
+
+Pentaho se ejecuta en la imagen comunitaria `basisti/pentaho-pdi`, que trae PDI 9
+completo en `/opt/data-integration`. SourceForge ya no distribuye Pentaho, así que
+la imagen es la única vía práctica:
+
+```sh
+python3 scripts/fetch_pentaho.py
+```
+
+El ETL se genera en un directorio temporal, se valida como XML y se ejecuta en el
+contenedor con los datos montados en `/data`. Al terminar se borra.
+
+## Pruebas
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev]'
+pytest
+```
+
+La suite no necesita Docker. Cubre el modelado dimensional, la detección de tipos,
+el DDL por motor, el XML de Pentaho validado con `ElementTree`, las salidas y las
+consultas analíticas contra SQLite, con la comprobación de que devuelven filas.
+
+```console
+$ pytest
+........................................................................ [ 91%]
+.......                                                                  [100%]
+```
+
+La CI corre en `debian:stable-slim` y `alpine:latest`, nunca sobre Ubuntu como
+base, y añade un job que genera y valida el XML de Pentaho sin ejecutarlo.
+
+`scripts/compact_history.sh` aplana el historial: los 449 MB de Pentaho
+vendorizado y los CSV antiguos siguen en `.git` aunque ya no estén en el árbol.
+Sin `--apply` solo informa.
+
+## Compatibilidad
+
+| Plataforma | Estado |
+|---|---|
+| Linux | Sí |
+| macOS | Sí |
+| Windows | Sí, con Python 3.11 o superior |
+| WSL | Sí |
+
+| Pieza | Necesaria para |
+|---|---|
+| Python 3.11+ | todo |
+| Docker o Podman | motores de servidor y Pentaho |
+| `pandas` | transformación en memoria y notebook |
+| `pyarrow` | entrada y salida Parquet |
+| `streamlit` | dashboard |
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE). Las demos `ecommerce` y `air-quality` son datos
+ficticios generados por el propio repositorio.

@@ -1,0 +1,98 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  lint:
+    name: lint (debian)
+    runs-on: ubuntu-latest
+    container: debian:stable-slim
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends
+             python3 python3-pip python3-venv git ca-certificates
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /opt/venv
+      - run: /opt/venv/bin/pip install -q ruff
+      - run: /opt/venv/bin/ruff check .
+
+  tests:
+    name: tests (${{ matrix.distro }}, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian
+            image: debian:stable-slim
+            python: "3"
+          - distro: alpine
+            image: alpine:latest
+            python: "3"
+    container: ${{ matrix.image }}
+    steps:
+      - name: Dependencias (Debian)
+        if: matrix.distro == 'debian'
+        run: apt-get update && apt-get install -y --no-install-recommends
+             python3 python3-pip python3-venv git ca-certificates
+      - name: Dependencias (Alpine)
+        if: matrix.distro == 'alpine'
+        run: apk add --no-cache python3 py3-pip py3-virtualenv git
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /opt/venv
+      - run: /opt/venv/bin/pip install -q pytest
+      - run: /opt/venv/bin/python -m pytest -q
+
+  etl-xml:
+    name: pentaho xml (debian)
+    runs-on: ubuntu-latest
+    container: debian:stable-slim
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends
+             python3 python3-pip python3-venv git ca-certificates
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /opt/venv
+      - name: Generar y validar el XML sin ejecutar Pentaho
+        run: |
+          /opt/venv/bin/python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from dataforge.source.demos import list_demos
+          from dataforge.transform.pentaho import generate_etl
+
+          total = 0
+          for demo in list_demos():
+              if not demo.build_files:
+                  continue
+              out = Path("/tmp/etl") / demo.name
+              generated = generate_etl(demo, "postgres", out)
+              for path in [generated.job, *generated.transforms]:
+                  root = ET.parse(path).getroot()
+                  assert root.tag in {"job", "transformation"}, path
+                  total += 1
+          assert total > 0, "no se genero ningun fichero ETL"
+          print(f"{total} ficheros XML validos")
+          PY
+
+  pack:
+    name: paquete (alpine)
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - run: apk add --no-cache python3 py3-pip py3-virtualenv git
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /opt/venv
+      - run: /opt/venv/bin/pip install -q build hatchling
+      - name: Construir el wheel e importar el paquete instalado
+        run: |
+          /opt/venv/bin/python -m build --wheel --outdir /tmp/dist .
+          /opt/venv/bin/pip install -q /tmp/dist/*.whl
+          /opt/venv/bin/dataforge --version

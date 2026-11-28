@@ -1,0 +1,25 @@
+name: dataforge
+
+# MariaDB en lugar de MySQL: misma compatibilidad, licencia libre y arranque mas
+# rapido. Si el usuario ya tiene la imagen de MariaDB, no descarga nada.
+
+services:
+  mysql:
+    image: mariadb:11
+    container_name: dataforge_mysql
+    environment:
+      MARIADB_DATABASE: ${DATAFORGE_DB_NAME:-dataforge}
+      MARIADB_USER: ${DATAFORGE_DB_USER:-dataforge}
+      MARIADB_PASSWORD: ${DATAFORGE_DB_PASSWORD:-dataforge_dev}
+      MARIADB_ROOT_PASSWORD: ${DATAFORGE_DB_ROOT_PASSWORD:-dataforge_root}
+    ports:
+      - "${DATAFORGE_DB_PORT:-3306}:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  mysqldata:

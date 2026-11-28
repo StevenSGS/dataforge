@@ -1,0 +1,26 @@
+name: dataforge
+
+# SQL Server: la imagen pesa unos 1,5 GB y exige 2 GB de RAM. El CLI comprueba
+# antes si ya existe; si no, pregunta. Es el motor mas caro de los cuatro.
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dataforge_mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DATAFORGE_DB_ROOT_PASSWORD:-Dataforge_dev2026!}
+      MSSQL_PID: ${DATAFORGE_MSSQL_PID:-Developer}
+    ports:
+      - "${DATAFORGE_DB_PORT:-1433}:1433"
+    volumes:
+      - mssqldata:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      retries: 12
+
+volumes:
+  mssqldata:

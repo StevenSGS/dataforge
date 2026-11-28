@@ -1,0 +1,24 @@
+# Perfil de ejemplo. Copiar a dataforge.toml y ajustar.
+#
+# El orden de precedencia es: valores por defecto < este fichero < variables de
+# entorno < flags de la linea de comandos.
+
+[flow]
+demo = "ecommerce"          # ecommerce | air-quality | it-infrastructure
+database = "sqlite"         # sqlite | postgres | mysql | mssql
+transform = "none"          # none | pandas | pentaho
+outputs = ["csv", "html"]   # csv | html | notebook | dashboard
+outdir = "output"
+seed = 20260401
+table_prefix = ""
+
+# Solo con database = "sqlite"
+db_path = "output/dataforge.db"
+
+# Solo con los motores de servidor
+[flow.connection]
+host = "127.0.0.1"
+port = 5432
+database = "dataforge"
+user = "dataforge"
+# La contrasena no se escribe aqui: usar DATAFORGE_DB_PASSWORD

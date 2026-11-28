@@ -1,0 +1,124 @@
+[demo]
+name = "ecommerce"
+title = "Comercio electronico"
+description = """
+Ventas ficticias de dos anos en esquema estrella. Un pedido por fila en la
+capa de staging, cuatro dimensiones de negocio y una tabla de hechos con
+importe, cantidad y descuento. Sirve para comprobar que el mismo flujo funciona
+en un dominio sin nada en comun con la infraestructura IT.
+"""
+origin = "Datos ficticios, generador determinista con semilla fija"
+license = "MIT"
+generator = "generate.py"
+rows_hint = "50.000 pedidos + 4.000 clientes + 20 productos"
+requires_source = false
+
+final_tables = [
+  "stg_orders",
+  "dim_date",
+  "dim_customer",
+  "dim_product",
+  "dim_region",
+  "dim_channel",
+  "dim_status",
+  "fact_sales",
+]
+
+[files]
+stg_orders = "stg_orders"
+dim_date = "dim_date"
+dim_customer = "dim_customer"
+dim_product = "dim_product"
+dim_region = "dim_region"
+dim_channel = "dim_channel"
+dim_status = "dim_status"
+fact_sales = "fact_sales"
+
+[[tables]]
+name = "stg_orders"
+columns = [
+  { name = "order_id", type = "text", length = 10, nullable = false },
+  { name = "order_date", type = "date", nullable = false },
+  { name = "customer_id", type = "text", length = 10, nullable = false },
+  { name = "product_id", type = "text", length = 10, nullable = false },
+  { name = "channel", type = "text", length = 20, nullable = false },
+  { name = "quantity", type = "bigint", nullable = false },
+  { name = "unit_price", type = "decimal", precision = 12, scale = 2, nullable = false },
+  { name = "discount", type = "decimal", precision = 5, scale = 2, nullable = false },
+  { name = "net_amount", type = "decimal", precision = 14, scale = 2, nullable = false },
+  { name = "status", type = "text", length = 20, nullable = false },
+  { name = "country_code", type = "text", length = 2, nullable = false },
+]
+
+[[tables]]
+name = "dim_date"
+columns = [
+  { name = "date_key", type = "date", primary_key = true, nullable = false },
+  { name = "calendar_year", type = "smallint", nullable = false },
+  { name = "calendar_quarter", type = "smallint", nullable = false },
+  { name = "calendar_month", type = "smallint", nullable = false },
+  { name = "calendar_day", type = "smallint", nullable = false },
+  { name = "weekday_number", type = "smallint", nullable = false },
+  { name = "month_name", type = "text", length = 20, nullable = false },
+]
+
+[[tables]]
+name = "dim_customer"
+columns = [
+  { name = "customer_key", type = "text", length = 10, primary_key = true, nullable = false },
+  { name = "customer_id", type = "text", length = 10, nullable = false },
+  { name = "customer_name", type = "text", length = 80, nullable = false },
+  { name = "segment", type = "text", length = 20, nullable = false },
+  { name = "country_code", type = "text", length = 2, nullable = false },
+  { name = "region_key", type = "text", length = 6, nullable = false, references = ["dim_region", "region_key"] },
+  { name = "joined_at", type = "date", nullable = false },
+]
+
+[[tables]]
+name = "dim_product"
+columns = [
+  { name = "product_key", type = "text", length = 10, primary_key = true, nullable = false },
+  { name = "product_id", type = "text", length = 10, nullable = false },
+  { name = "product_name", type = "text", length = 60, nullable = false },
+  { name = "category", type = "text", length = 30, nullable = false },
+  { name = "list_price", type = "decimal", precision = 12, scale = 2, nullable = false },
+]
+
+[[tables]]
+name = "dim_region"
+columns = [
+  { name = "region_key", type = "text", length = 6, primary_key = true, nullable = false },
+  { name = "country_code", type = "text", length = 2, nullable = false },
+  { name = "country_name", type = "text", length = 60, nullable = false },
+  { name = "region_name", type = "text", length = 40, nullable = false },
+]
+
+[[tables]]
+name = "dim_channel"
+columns = [
+  { name = "channel_key", type = "text", length = 6, primary_key = true, nullable = false },
+  { name = "channel_name", type = "text", length = 20, nullable = false },
+]
+
+[[tables]]
+name = "dim_status"
+columns = [
+  { name = "status_key", type = "text", length = 6, primary_key = true, nullable = false },
+  { name = "status_name", type = "text", length = 20, nullable = false },
+]
+
+[[tables]]
+name = "fact_sales"
+columns = [
+  { name = "order_id", type = "text", length = 10, primary_key = true, nullable = false },
+  { name = "date_key", type = "date", nullable = false, references = ["dim_date", "date_key"] },
+  { name = "customer_key", type = "text", length = 10, nullable = false, references = ["dim_customer", "customer_key"] },
+  { name = "product_key", type = "text", length = 10, nullable = false, references = ["dim_product", "product_key"] },
+  { name = "region_key", type = "text", length = 6, nullable = false, references = ["dim_region", "region_key"] },
+  { name = "channel_key", type = "text", length = 6, nullable = false, references = ["dim_channel", "channel_key"] },
+  { name = "status_key", type = "text", length = 6, nullable = false, references = ["dim_status", "status_key"] },
+  { name = "quantity", type = "bigint", nullable = false },
+  { name = "unit_price", type = "decimal", precision = 12, scale = 2, nullable = false },
+  { name = "discount", type = "decimal", precision = 5, scale = 2, nullable = false },
+  { name = "net_amount", type = "decimal", precision = 14, scale = 2, nullable = false },
+]
