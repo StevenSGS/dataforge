@@ -21,6 +21,8 @@ libre, y el mismo comando sirve para una demo incluida o para un CSV propio.
 
 Nada sale de la máquina: no hay despliegue, ni nube, ni servicio externo.
 
+![Catálogo de demos incluidas](docs/screenshots/01-demos.png)
+
 ```console
 $ ./start.sh --demo ecommerce --database sqlite --outputs csv,html
 flujo: demo=ecommerce motor=sqlite transform=none salidas=csv,html
@@ -120,6 +122,9 @@ tercera usa fuentes públicas y sus CSV se obtienen aparte:
 python3 scripts/fetch_sources.py --demo it-infrastructure
 ```
 
+![Informe HTML autocontenido, sin JavaScript](docs/screenshots/02-report.png)
+
+
 ## Arquitectura
 
 ```
@@ -196,6 +201,8 @@ python3 scripts/fetch_pentaho.py
 
 El ETL se genera en un directorio temporal, se valida como XML y se ejecuta en el
 contenedor con los datos montados en `/data`. Al terminar se borra.
+
+![Resultados analíticos y cobertura declarada](docs/screenshots/03-results.png)
 
 ## Pruebas
 

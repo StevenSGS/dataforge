@@ -21,6 +21,8 @@ serves a bundled demo or a CSV from anywhere.
 
 Nothing leaves the machine: no deployment, no cloud, no external service.
 
+![Included demo catalogue](docs/screenshots/01-demos.png)
+
 ```console
 $ ./start.sh --demo ecommerce --database sqlite --outputs csv,html
 flujo: demo=ecommerce motor=sqlite transform=none salidas=csv,html
@@ -118,6 +120,8 @@ third uses public sources, and its CSVs are fetched separately:
 python3 scripts/fetch_sources.py --demo it-infrastructure
 ```
 
+
+![Self-contained HTML report, no JavaScript](docs/screenshots/02-report.png)
 ## Architecture
 
 ```
@@ -194,6 +198,8 @@ python3 scripts/fetch_pentaho.py
 
 The ETL is generated in a temporary directory, validated as XML and executed in
 the container with the data mounted at `/data`. It is removed afterwards.
+
+![Analytical results and declared coverage](docs/screenshots/03-results.png)
 
 ## Tests
 
